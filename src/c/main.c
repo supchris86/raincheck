@@ -441,7 +441,7 @@ static void draw_rain(GContext *ctx, GRect b) {
 
   // Bars: the chance of rain for each of the next 12 hours.
   int top = c.origin.y + (big ? 66 : 56), bottom = c.origin.y + c.size.h - 20;
-  int x0 = c.origin.x + 6, x1 = c.origin.x + c.size.w - 4;
+  int x0 = c.origin.x + PBL_IF_ROUND_ELSE(12, 6), x1 = c.origin.x + c.size.w - PBL_IF_ROUND_ELSE(10, 4);
   int h = bottom - top;
   dotted_line(ctx, x0, x1, top, C(GColorPictonBlue, GColorWhite));
   dotted_line(ctx, x0, x1, top + h / 2, C(GColorCobaltBlue, GColorWhite));
@@ -500,7 +500,7 @@ static void draw_temperature(GContext *ctx, GRect b) {
   text(ctx, sub, FONT_KEY_GOTHIC_18, GRect(c.origin.x, c.origin.y + (big ? 26 : 22), c.size.w, 22),
        GTextAlignmentCenter, C(GColorMelon, GColorWhite));
 
-  int x0 = c.origin.x + 4, x1 = c.origin.x + c.size.w - 4;
+  int x0 = c.origin.x + PBL_IF_ROUND_ELSE(12, 4), x1 = c.origin.x + c.size.w - PBL_IF_ROUND_ELSE(10, 4);
   int icons_y = c.origin.y + (big ? 72 : 60);
   int top = icons_y + (big ? 34 : 26), bottom = c.origin.y + c.size.h - 20;
   // A little icon every 6 hours.
@@ -605,8 +605,9 @@ static void draw_week(GContext *ctx, GRect b) {
     GColor fg = GColorWhite;
     int ty = cy - (big ? 12 : 10);
     // Columns, left to right: day, icon, chance of rain (wide screens), low, range bar, high.
-    int name_w = wide ? 50 : 28, ir = big ? 9 : 7, prob_w = wide ? 36 : 0, num_w = big ? 30 : 24;
-    const char *name = d == 0 ? (wide ? "Today" : "Tdy") : names[(s_w.wday0 + d) % 7];
+    bool roomy = c.size.w >= 200;                // room to spell out "Today"
+    int name_w = roomy ? 50 : wide ? 34 : 28, ir = big ? 9 : 7, prob_w = wide ? 36 : 0, num_w = big ? 27 : 24;
+    const char *name = d == 0 ? (roomy ? "Today" : "Tdy") : names[(s_w.wday0 + d) % 7];
     text(ctx, name, f, GRect(row.origin.x + 4, ty, name_w, 22), GTextAlignmentLeft,
          d == 0 ? C(GColorIcterine, fg) : fg);
     int x = row.origin.x + 4 + name_w + ir;
