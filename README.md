@@ -4,7 +4,7 @@ A beautiful, hand-drawn weather app for Pebble — in Fahrenheit.
 
 ![Raincheck](store/banner-720x320.png)
 
-**Install:** [Raincheck.pbw](https://github.com/supchris86/raincheck/releases/latest/download/Raincheck.pbw)
+**Install:** [raincheck.pbw](https://github.com/supchris86/raincheck/raw/screens/raincheck.pbw) (built from the latest `main` on every push)
 
 Every icon and chart is drawn by the watch itself: a sketchy sun with long and short rays, puffy outlined clouds,
 slanted rain, snowflakes, a lightning bolt, fog and a crescent moon at night.
