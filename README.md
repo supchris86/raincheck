@@ -2,6 +2,10 @@
 
 A beautiful, hand-drawn weather app for Pebble — in Fahrenheit.
 
+![Raincheck](store/banner-720x320.png)
+
+**Install:** [Raincheck.pbw](https://github.com/supchris86/raincheck/releases/latest/download/Raincheck.pbw)
+
 Every icon and chart is drawn by the watch itself: a sketchy sun with long and short rays, puffy outlined clouds,
 slanted rain, snowflakes, a lightning bolt, fog and a crescent moon at night.
 
@@ -32,6 +36,23 @@ Raincheck fetches a fresh forecast in the new units as soon as you save.
 
 The forecast is kept on the watch, so Raincheck opens straight to the last one while it fetches a fresh one. It
 refreshes every 30 minutes while open.
+
+## Screenshots
+
+Pebble Time (colour):
+
+![Raincheck on the Pebble Time](store/screenshots/basalt.png)
+
+Pebble Steel (black and white):
+
+![Raincheck on the Pebble Steel](store/screenshots/aplite.png)
+
+Pebble Time Round:
+
+![Raincheck on the Pebble Time Round](store/screenshots/chalk.png)
+
+Every watch's screens are in [`store/screenshots`](store/screenshots); each push also refreshes them on the
+`screens` branch.
 
 ## Where the weather comes from
 
