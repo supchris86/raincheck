@@ -48,6 +48,9 @@ jobs:
           for p in aplite basalt chalk diorite emery flint gabbro; do
             mkdir -p out/$p
             pebble install --emulator $p build/*.pbw || { echo "no emulator for $p"; continue; }
+            # A US-style 12-hour clock, then start Raincheck again so it draws with it.
+            pebble emu-time-format --emulator $p --format 12h || true
+            pebble install --emulator $p build/*.pbw || true
             t0=$(date +%s)
             # The demo changes page 8 s after launch, then every 8 s; shoot 4 s into each.
             for i in $(seq 0 5); do
@@ -59,7 +62,8 @@ jobs:
             sleep 2
           done
           SH
-          xvfb-run -a bash shoot.sh 2>&1 | tail -60
+          xvfb-run -a bash shoot.sh > out/shoot.log 2>&1 || true
+          grep -v 'KiB/s\|B/s' out/shoot.log | tail -80
           for p in aplite basalt chalk diorite emery flint gabbro; do
             ls out/$p/*.png >/dev/null 2>&1 && montage out/$p/*.png -tile 6x -geometry +6+6 -filter point -background '#888' out/$p-sheet.png || true
           done

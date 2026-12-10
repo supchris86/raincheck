@@ -375,7 +375,7 @@ static void draw_now(GContext *ctx, GRect b) {
        GRect(c.origin.x, c.origin.y - 2, c.size.w, 28), GTextAlignmentCenter, fg);
 
   // Icon on the left, the temperature on the right.
-  int icon_r = big ? 30 : 22;
+  int icon_r = big ? 34 : 22;
   int row_y = at(c, big ? 300 : 290);
   int mid = b.size.w / 2;
   draw_icon(ctx, s_w.code, s_w.is_day, GPoint(mid - icon_r - 6, row_y), icon_r, bg);
@@ -392,7 +392,8 @@ static void draw_now(GContext *ctx, GRect b) {
   char line[40];
   snprintf(line, sizeof(line), "%d° / %d°   Feels %d°", s_w.hi, s_w.lo, s_w.feels);
   text(ctx, line, FONT_KEY_GOTHIC_18, GRect(c.origin.x, at(c, big ? 600 : 590), c.size.w, 22), GTextAlignmentCenter, fg);
-  snprintf(line, sizeof(line), "Wind %d mph   Humidity %d%%", s_w.wind, s_w.humidity);
+  snprintf(line, sizeof(line), c.size.w >= 160 ? "Wind %d mph   Humidity %d%%" : "Wind %d mph  Hum. %d%%",
+           s_w.wind, s_w.humidity);
   text(ctx, line, FONT_KEY_GOTHIC_14, GRect(c.origin.x, at(c, big ? 700 : 705), c.size.w, 18), GTextAlignmentCenter, fg);
 
   // The pill: when rain is next.
@@ -587,65 +588,65 @@ static void draw_week(GContext *ctx, GRect b) {
   const char *f = big ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD;
   for (int d = 0; d < rows; d++) {
     GRect row = GRect(c.origin.x, top + d * row_h, c.size.w, row_h - 2);
+    int cy = row.origin.y + (row_h - 2) / 2;
+#ifdef PBL_COLOR
     if (d % 2 == 0) {
-      graphics_context_set_fill_color(ctx, C(GColorDarkGray, GColorWhite));
+      graphics_context_set_fill_color(ctx, GColorDarkGray);
       graphics_fill_rect(ctx, row, 4, GCornersAll);
     }
-    GColor fg = PBL_IF_COLOR_ELSE(GColorWhite, d % 2 == 0 ? GColorBlack : GColorWhite);
-    GColor rowbg = PBL_IF_COLOR_ELSE(d % 2 == 0 ? GColorDarkGray : GColorBlack, d % 2 == 0 ? GColorWhite : GColorBlack);
-    int ty = row.origin.y + (row_h - 2) / 2 - (big ? 12 : 10);
-    const char *name = d == 0 ? (wide ? "Today" : "Tdy") : names[(s_w.wday0 + d) % 7];
-    text(ctx, name, f, GRect(row.origin.x + 4, ty, 46, 22), GTextAlignmentLeft,
-         d == 0 ? C(GColorIcterine, fg) : fg);
-    int x = row.origin.x + (wide ? 56 : 34);
-    int ir = big ? 9 : 7;
-#ifdef PBL_COLOR
-    draw_icon(ctx, s_w.d_code[d], true, GPoint(x, row.origin.y + (row_h - 2) / 2), ir, rowbg);
+    GColor rowbg = d % 2 == 0 ? GColorDarkGray : GColorBlack;
 #else
-    // On black and white, the icon is drawn white on whichever row colour it sits on.
-    if (d % 2 == 0) {
-      graphics_context_set_fill_color(ctx, GColorBlack);
-      graphics_fill_circle(ctx, GPoint(x, row.origin.y + (row_h - 2) / 2), ir + 1);
-    }
-    draw_icon(ctx, s_w.d_code[d], true, GPoint(x, row.origin.y + (row_h - 2) / 2), ir, GColorBlack);
+    if (d > 0) dotted_line(ctx, row.origin.x + 2, row.origin.x + row.size.w - 2, row.origin.y - 1, GColorWhite);
+    GColor rowbg = GColorBlack;
 #endif
-    x += ir + 4;
+    GColor fg = GColorWhite;
+    int ty = cy - (big ? 12 : 10);
+    // Columns, left to right: day, icon, chance of rain (wide screens), low, range bar, high.
+    int name_w = wide ? 50 : 28, ir = big ? 9 : 7, prob_w = wide ? 36 : 0, num_w = big ? 30 : 24;
+    const char *name = d == 0 ? (wide ? "Today" : "Tdy") : names[(s_w.wday0 + d) % 7];
+    text(ctx, name, f, GRect(row.origin.x + 4, ty, name_w, 22), GTextAlignmentLeft,
+         d == 0 ? C(GColorIcterine, fg) : fg);
+    int x = row.origin.x + 4 + name_w + ir;
+    draw_icon(ctx, s_w.d_code[d], true, GPoint(x, cy), ir, rowbg);
+    x += ir + 3;
     char v[12];
-    if (wide && s_w.d_prob[d] >= 20) {
-      snprintf(v, sizeof(v), "%d%%", s_w.d_prob[d]);
-      text(ctx, v, f, GRect(x, ty, 40, 22), GTextAlignmentLeft, C(GColorPictonBlue, fg));
+    if (prob_w) {
+      if (s_w.d_prob[d] >= 20) {
+        snprintf(v, sizeof(v), "%d%%", s_w.d_prob[d]);
+        text(ctx, v, f, GRect(x, ty, prob_w, 22), GTextAlignmentLeft, C(GColorPictonBlue, fg));
+      }
+      x += prob_w;
     }
-    if (wide) x += 38;
-    int right = row.origin.x + row.size.w - 4;
+    int right = row.origin.x + row.size.w - 3;
     snprintf(v, sizeof(v), "%d°", s_w.d_lo[d]);
-    text(ctx, v, f, GRect(x, ty, 30, 22), GTextAlignmentRight, fg);
+    text(ctx, v, f, GRect(x, ty, num_w, 22), GTextAlignmentRight, fg);
     snprintf(v, sizeof(v), "%d°", s_w.d_hi[d]);
-    text(ctx, v, f, GRect(right - 30, ty, 30, 22), GTextAlignmentRight, fg);
+    text(ctx, v, f, GRect(right - num_w, ty, num_w, 22), GTextAlignmentRight, fg);
     // The range bar: where this day's low and high sit in the week.
-    int bx0 = x + 34, bx1 = right - 34;
-    int by = row.origin.y + (row_h - 2) / 2 - 2;
+    int bx0 = x + num_w + 5, bx1 = right - num_w - 3;
+    int by = cy - 2;
     if (bx1 - bx0 > 10) {
-      graphics_context_set_fill_color(ctx, C(GColorBlack, rowbg));
+      graphics_context_set_fill_color(ctx, C(GColorBlack, GColorBlack));
       graphics_fill_rect(ctx, GRect(bx0, by, bx1 - bx0, 5), 2, GCornersAll);
+#ifndef PBL_COLOR
+      graphics_context_set_stroke_color(ctx, GColorWhite);
+      dotted_line(ctx, bx0, bx1, by + 2, GColorWhite);
+#endif
       int a = bx0 + (bx1 - bx0) * (s_w.d_lo[d] - week_lo) / span;
       int z = bx0 + (bx1 - bx0) * (s_w.d_hi[d] - week_lo) / span;
       if (z - a < 5) z = a + 5;
 #ifdef PBL_COLOR
       int segs = 6;
-      for (int s = 0; s < segs; s++) {
-        int sa = a + (z - a) * s / segs, sz = a + (z - a) * (s + 1) / segs;
-        int f_at = s_w.d_lo[d] + (s_w.d_hi[d] - s_w.d_lo[d]) * (2 * s + 1) / (2 * segs);
+      for (int sg = 0; sg < segs; sg++) {
+        int sa = a + (z - a) * sg / segs, sz = a + (z - a) * (sg + 1) / segs;
+        int f_at = s_w.d_lo[d] + (s_w.d_hi[d] - s_w.d_lo[d]) * (2 * sg + 1) / (2 * segs);
         graphics_context_set_fill_color(ctx, temp_color(f_at));
-        graphics_fill_rect(ctx, GRect(sa, by, sz - sa + 1, 5), s == 0 || s == segs - 1 ? 2 : 0,
-                           s == 0 ? GCornersLeft : s == segs - 1 ? GCornersRight : GCornerNone);
+        graphics_fill_rect(ctx, GRect(sa, by, sz - sa + 1, 5), sg == 0 || sg == segs - 1 ? 2 : 0,
+                           sg == 0 ? GCornersLeft : sg == segs - 1 ? GCornersRight : GCornerNone);
       }
 #else
-      graphics_context_set_fill_color(ctx, fg);
+      graphics_context_set_fill_color(ctx, GColorWhite);
       graphics_fill_rect(ctx, GRect(a, by, z - a, 5), 2, GCornersAll);
-      if (d % 2 == 0) {                          // keep the white-row bar visible: outline the track
-        graphics_context_set_stroke_color(ctx, GColorBlack);
-        graphics_draw_round_rect(ctx, GRect(bx0, by - 1, bx1 - bx0, 7), 3);
-      }
 #endif
     }
   }
@@ -730,6 +731,9 @@ static void copy_int16s(DictionaryIterator *iter, uint32_t key, int16_t *dst, in
 }
 
 static void inbox_received(DictionaryIterator *iter, void *context) {
+#ifdef RAINCHECK_DEMO
+  return;                                       // screenshots: keep the made-up forecast
+#endif
   Tuple *err = dict_find(iter, MESSAGE_KEY_ERR);
   if (err) {
     snprintf(s_error, sizeof(s_error), "%s", err->value->cstring);
