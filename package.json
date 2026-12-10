@@ -1,0 +1,67 @@
+{
+  "name": "raincheck",
+  "author": "supchris86",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Raincheck",
+    "uuid": "67427e4f-e9f5-4548-b50b-9d71d2e2d99d",
+    "sdkVersion": "3",
+    "projectType": "native",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "aplite",
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "capabilities": [
+      "location"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "CMD",
+      "ERR",
+      "CITY",
+      "TEMP",
+      "FEELS",
+      "CODE",
+      "IS_DAY",
+      "HI",
+      "LO",
+      "WIND",
+      "HUMIDITY",
+      "UPDATED",
+      "HOUR0",
+      "WDAY0",
+      "H_TEMP",
+      "H_PROB",
+      "H_RAIN",
+      "H_CODE",
+      "H_DAY",
+      "D_CODE",
+      "D_PROB",
+      "D_HI",
+      "D_LO"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}
