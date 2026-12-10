@@ -21,6 +21,15 @@ slanted rain, snowflakes, a lightning bolt, fog and a crescent moon at night.
 
 Everything is in **°F**, **mph** and **inches**. Times follow your watch's 12- or 24-hour setting.
 
+## Settings
+
+Open Raincheck's settings in the Pebble phone app:
+
+- **Units:** Fahrenheit (°F, mph, inches) or Celsius (°C, km/h, mm), handy for travelling.
+- **Times:** the same as the watch, 12-hour ("Rain at 4 PM") or 24-hour ("Rain at 16:00").
+
+Raincheck fetches a fresh forecast in the new units as soon as you save.
+
 The forecast is kept on the watch, so Raincheck opens straight to the last one while it fetches a fresh one. It
 refreshes every 30 minutes while open.
 

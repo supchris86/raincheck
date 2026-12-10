@@ -8,7 +8,8 @@
  *   Temperature  the next 24 hours as a drawn curve, with the warmest and coldest points marked
  *   This week    7 days: icon, chance of rain, and a coloured bar from the low to the high
  *
- * The forecast comes from Open-Meteo through the phone (src/pkjs/index.js), in °F, mph and inches, and is kept
+ * The forecast comes from Open-Meteo through the phone (src/pkjs/index.js), in °F, mph and inches (or °C, km/h and
+ * mm, chosen in the settings), and is kept
  * on the watch so Raincheck opens instantly. Every drawing is made with the watch's own graphics, no images.
  *
  * Copyright (C) 2026 supchris86. GPL-3.0-or-later (see LICENSE).
@@ -31,6 +32,8 @@ typedef struct {
   char city[24];
   int16_t temp, feels, hi, lo;
   uint8_t code, is_day, wind, humidity;
+  uint8_t metric;     // 1: °C, km/h, mm (settings); 0: °F, mph, inches
+  uint8_t clock;      // 0: follow the watch, 1: 12-hour, 2: 24-hour (settings)
   uint32_t updated;
   uint8_t hour0, wday0;
   int16_t h_temp[HOURS];
@@ -39,7 +42,7 @@ typedef struct {
   int16_t d_hi[DAYS], d_lo[DAYS];
 } Weather;
 
-#define WEATHER_VERSION 1
+#define WEATHER_VERSION 2
 #define KEY_WEATHER_A 1   // a persist value holds at most 256 bytes: the forecast is kept in two halves
 #define KEY_WEATHER_B 2
 
@@ -122,7 +125,7 @@ static const char *describe(int code) {
 
 static bool is_snow(int code) { return sky_of(code) == SKY_SNOW; }
 static bool is_wet(int i) {                     // hour i: a real chance of rain or snow
-  return s_w.h_prob[i] >= 50 || s_w.h_rain[i] >= 2;
+  return s_w.h_prob[i] >= 50 || s_w.h_rain[i] >= (s_w.metric ? 5 : 2);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -308,7 +311,8 @@ static int text_width(const char *s, const char *font_key) {
 // "4 PM" or "16:00", following the watch's clock setting.
 static void hour_name(int h, char *buf, int n, bool short_form) {
   h = ((h % 24) + 24) % 24;
-  if (clock_is_24h_style()) {
+  bool h24 = s_w.clock == 2 || (s_w.clock == 0 && clock_is_24h_style());
+  if (h24) {
     snprintf(buf, n, short_form ? "%d" : "%d:00", h);
   } else {
     int h12 = h % 12 ? h % 12 : 12;
@@ -392,8 +396,9 @@ static void draw_now(GContext *ctx, GRect b) {
   char line[40];
   snprintf(line, sizeof(line), "%d° / %d°   Feels %d°", s_w.hi, s_w.lo, s_w.feels);
   text(ctx, line, FONT_KEY_GOTHIC_18, GRect(c.origin.x, at(c, big ? 600 : 590), c.size.w, 22), GTextAlignmentCenter, fg);
-  snprintf(line, sizeof(line), c.size.w >= 160 ? "Wind %d mph   Humidity %d%%" : "Wind %d mph  Hum. %d%%",
-           s_w.wind, s_w.humidity);
+  const char *speed = s_w.metric ? "km/h" : "mph";
+  snprintf(line, sizeof(line), c.size.w >= 160 ? "Wind %d %s   Humidity %d%%" : "Wind %d %s  Hum. %d%%",
+           s_w.wind, speed, s_w.humidity);
   text(ctx, line, FONT_KEY_GOTHIC_14, GRect(c.origin.x, at(c, big ? 700 : 705), c.size.w, 18), GTextAlignmentCenter, fg);
 
   // The pill: when rain is next.
@@ -426,8 +431,9 @@ static void draw_rain(GContext *ctx, GRect b) {
   char title[28], sub[40];
   rain_summary(title, sizeof(title), &idx);
   if (idx >= 0) {
-    int in = s_w.h_rain[idx];
-    snprintf(sub, sizeof(sub), "%d%% chance, %d.%02d in", s_w.h_prob[idx], in / 100, in % 100);
+    int amt = s_w.h_rain[idx];                  // hundredths of an inch, or tenths of a mm
+    if (s_w.metric) snprintf(sub, sizeof(sub), "%d%% chance, %d.%d mm", s_w.h_prob[idx], amt / 10, amt % 10);
+    else snprintf(sub, sizeof(sub), "%d%% chance, %d.%02d in", s_w.h_prob[idx], amt / 100, amt % 100);
   } else {
     int most = 0;
     for (int i = start; i < HOURS; i++) if (s_w.h_prob[i] > most) most = s_w.h_prob[i];
@@ -644,7 +650,7 @@ static void draw_week(GContext *ctx, GRect b) {
       for (int sg = 0; sg < segs; sg++) {
         int sa = a + (z - a) * sg / segs, sz = a + (z - a) * (sg + 1) / segs;
         int f_at = s_w.d_lo[d] + (s_w.d_hi[d] - s_w.d_lo[d]) * (2 * sg + 1) / (2 * segs);
-        graphics_context_set_fill_color(ctx, temp_color(f_at));
+        graphics_context_set_fill_color(ctx, temp_color(s_w.metric ? f_at * 9 / 5 + 32 : f_at));
         graphics_fill_rect(ctx, GRect(sa, by, sz - sa + 1, 5), sg == 0 || sg == segs - 1 ? 2 : 0,
                            sg == 0 ? GCornersLeft : sg == segs - 1 ? GCornersRight : GCornerNone);
       }
@@ -760,6 +766,8 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   w.lo = int_of(iter, MESSAGE_KEY_LO, w.temp);
   w.wind = int_of(iter, MESSAGE_KEY_WIND, 0);
   w.humidity = int_of(iter, MESSAGE_KEY_HUMIDITY, 0);
+  w.metric = int_of(iter, MESSAGE_KEY_METRIC, 0);
+  w.clock = int_of(iter, MESSAGE_KEY_CLOCK, 0);
   w.updated = int_of(iter, MESSAGE_KEY_UPDATED, time(NULL));
   w.hour0 = int_of(iter, MESSAGE_KEY_HOUR0, 0);
   w.wday0 = int_of(iter, MESSAGE_KEY_WDAY0, 0);

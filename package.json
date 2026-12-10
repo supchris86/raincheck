@@ -1,7 +1,7 @@
 {
   "name": "raincheck",
   "author": "supchris86",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-app"
   ],
@@ -23,7 +23,8 @@
       "gabbro"
     ],
     "capabilities": [
-      "location"
+      "location",
+      "configurable"
     ],
     "watchapp": {
       "watchface": false
@@ -40,6 +41,8 @@
       "LO",
       "WIND",
       "HUMIDITY",
+      "METRIC",
+      "CLOCK",
       "UPDATED",
       "HOUR0",
       "WDAY0",
