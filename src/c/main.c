@@ -348,8 +348,8 @@ static void rain_summary(char *buf, int n, int *hour_index) {
 // The part of the screen that is safe to draw text in (round screens lose their corners).
 static GRect content(GRect b) {
 #ifdef PBL_ROUND
-  int inset = b.size.w / 9;
-  return grect_inset(b, GEdgeInsets(inset / 2, inset, inset, inset));
+  int inset = b.size.w / 7;
+  return grect_inset(b, GEdgeInsets(b.size.w / 18, inset, b.size.w / 9, inset));
 #else
   return GRect(b.origin.x + 2, b.origin.y, b.size.w - 10, b.size.h);   // room for the page dots on the right
 #endif
@@ -577,6 +577,9 @@ static void draw_week(GContext *ctx, GRect b) {
   int row_h = big ? 26 : 20;
   int rows = (c.origin.y + c.size.h - top) / row_h;
   if (rows > DAYS) rows = DAYS;
+#ifdef PBL_ROUND
+  if (rows > 5) rows = 5;                       // the curve of the screen cuts the rows near the top and bottom
+#endif
   int week_lo = 999, week_hi = -999;
   for (int d = 0; d < DAYS; d++) {
     if (s_w.d_lo[d] < week_lo) week_lo = s_w.d_lo[d];
